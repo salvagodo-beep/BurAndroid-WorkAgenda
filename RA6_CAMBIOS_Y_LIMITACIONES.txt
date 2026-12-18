@@ -1,0 +1,4 @@
+RA6 - WorkAgenda
+Cambios aplicados: alta de usuarios desde Mi perfil; tipografía global configurable (80%-150%) y familias Sans Serif, Serif y Monoespaciada; ayuda contextual en pantalla principal; interfaz compartida Compose Multiplatform para Android, Desktop y Web.
+Pendiente: grabación y reproducción real de notas de voz. El proyecto de partida no incluye audio; requiere captura, permisos y reproducción específicos para Android, JVM Desktop y navegador. No se ha simulado como función terminada.
+Verificación: no se pudo compilar porque Gradle Wrapper requiere descargar Gradle 9.5.1 y el entorno carece de conexión.
