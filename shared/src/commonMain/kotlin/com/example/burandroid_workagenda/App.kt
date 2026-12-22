@@ -26,6 +26,7 @@ import androidx.compose.ui.layout.ContentScale
 import burandroid_workagenda.shared.generated.resources.BurAndroid_logo
 import burandroid_workagenda.shared.generated.resources.Res
 import org.jetbrains.compose.resources.painterResource
+import kotlinx.coroutines.launch
 
 
 
@@ -42,7 +43,14 @@ private val nombresDias = listOf(
 )
 
 @Composable
-fun App() {
+fun App(
+    almacenamiento: AlmacenamientoChat? = null,
+    grabadorNotasVoz: GrabadorNotasVoz? = null
+) {
+    val scope = rememberCoroutineScope()
+
+    var grabandoNotaVoz by remember { mutableStateOf(false) }
+    var errorNotaVoz by remember { mutableStateOf("") }
 
     var usuario by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -59,9 +67,27 @@ fun App() {
 
     val citas = remember { mutableStateListOf<Cita>() }
 
+
     val salas = remember { mutableStateListOf<SalaChat>() }
+    val mensajes = remember { mutableStateListOf<MensajeChat>() }
+    val notasVoz = remember { mutableStateListOf<NotaVoz>() }
     var mostrarChat by remember { mutableStateOf(false) }
     var mostrarAyuda by remember { mutableStateOf(false) }
+
+// Recuperar las notas de voz guardadas al iniciar la aplicación.
+    LaunchedEffect(grabadorNotasVoz) {
+        if (grabadorNotasVoz != null) {
+            try {
+                val notasGuardadas = grabadorNotasVoz.obtenerNotas()
+
+                notasVoz.clear()
+                notasVoz.addAll(notasGuardadas)
+            } catch (e: Exception) {
+                errorNotaVoz = "No se pudieron recuperar las notas de voz."
+            }
+        }
+    }
+
 
     var siguienteId by remember { mutableStateOf(1) }
 
@@ -369,6 +395,62 @@ fun App() {
                     PantallaChat(
                         usuario = usuario,
                         salas = salas,
+                        mensajes = mensajes,
+
+                        notasVoz = notasVoz,
+                        grabandoNotaVoz = grabandoNotaVoz,
+                        errorNotaVoz = errorNotaVoz,
+
+                        onIniciarGrabacion = { idSala ->
+                            if (grabadorNotasVoz == null) {
+                                errorNotaVoz = "Grabación de voz no disponible."
+                            } else {
+                                scope.launch {
+                                    try {
+                                        errorNotaVoz = ""
+                                        val iniciada = grabadorNotasVoz.iniciarGrabacion(
+                                            salaId = idSala,
+                                            autor = usuario
+                                        )
+                                        grabandoNotaVoz = iniciada
+
+                                        if (!iniciada) {
+                                            errorNotaVoz = "No se pudo iniciar la grabación."
+                                        }
+                                    } catch (e: Exception) {
+                                        grabandoNotaVoz = false
+                                        errorNotaVoz = e.message ?: "No se pudo acceder al micrófono."
+                                    }
+                                }
+                            }
+                        },
+
+                        onDetenerGrabacion = {
+                            scope.launch {
+                                try {
+                                    val nota = grabadorNotasVoz?.detenerGrabacion()
+
+                                    if (nota != null) {
+                                        notasVoz.add(nota)
+                                        errorNotaVoz = ""
+                                    } else {
+                                        errorNotaVoz = "No se pudo guardar la nota de voz."
+                                    }
+                                } catch (e: Exception) {
+                                    errorNotaVoz = e.message ?: "Error al guardar el audio."
+                                } finally {
+                                    grabandoNotaVoz = false
+                                }
+                            }
+                        },
+
+                        onReproducirNota = { nota ->
+                            grabadorNotasVoz?.reproducir(nota)
+                        },
+
+                        onDetenerReproduccion = {
+                            grabadorNotasVoz?.detenerReproduccion()
+                        },
 
                         onCrearSala = { nombre ->
                             salas.add(
@@ -410,6 +492,17 @@ fun App() {
                                     invitaciones = sala.invitaciones - invitado
                                 )
                             }
+                        },
+
+                        onEnviarMensaje = { idSala, texto ->
+                            mensajes.add(
+                                MensajeChat(
+                                    id = (mensajes.maxOfOrNull { it.id } ?: 0) + 1,
+                                    salaId = idSala,
+                                    autor = usuario,
+                                    texto = texto
+                                )
+                            )
                         },
 
                         onVolver = {

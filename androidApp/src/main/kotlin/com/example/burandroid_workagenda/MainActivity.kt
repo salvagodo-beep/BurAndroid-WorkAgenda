@@ -17,11 +17,18 @@ import androidx.core.content.ContextCompat
 
 class MainActivity : ComponentActivity() {
 
-    private val solicitarPermiso =
+    private val solicitarPermisoNotificaciones =
         registerForActivityResult(
             ActivityResultContracts.RequestPermission()
         ) {
             // El usuario ha respondido al permiso.
+        }
+
+    private val solicitarPermisoMicrofono =
+        registerForActivityResult(
+            ActivityResultContracts.RequestPermission()
+        ) {
+            // El usuario ha respondido al permiso del micrófono.
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -30,9 +37,32 @@ class MainActivity : ComponentActivity() {
 
         crearCanalNotificaciones()
         comprobarPermisoNotificaciones()
+        comprobarPermisoMicrofono()
+
+        val almacenamiento = AlmacenamientoChat(
+            crearDataStoreAndroid(applicationContext)
+        )
+
+        val grabadorNotasVoz = GrabadorNotasVozAndroid(this)
 
         setContent {
-            App()
+            App(
+                almacenamiento = almacenamiento,
+                grabadorNotasVoz = grabadorNotasVoz
+            )
+        }
+    }
+
+    private fun comprobarPermisoMicrofono() {
+        val permiso = Manifest.permission.RECORD_AUDIO
+
+        if (
+            ContextCompat.checkSelfPermission(
+                this,
+                permiso
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
+            solicitarPermisoMicrofono.launch(permiso)
         }
     }
 
@@ -66,7 +96,7 @@ class MainActivity : ComponentActivity() {
                     permiso
                 ) != PackageManager.PERMISSION_GRANTED
             ) {
-                solicitarPermiso.launch(permiso)
+                solicitarPermisoNotificaciones.launch(permiso)
             }
         }
     }

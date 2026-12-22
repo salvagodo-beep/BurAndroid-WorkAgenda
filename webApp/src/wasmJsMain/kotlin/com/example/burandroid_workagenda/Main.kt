@@ -1,3 +1,4 @@
+
 package com.example.burandroid_workagenda
 
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -6,7 +7,11 @@ import kotlinx.browser.document
 
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
+    val grabadorNotasVoz = GrabadorNotasVozWeb()
+
     ComposeViewport(document.body!!) {
-        App()
+        App(
+            grabadorNotasVoz = grabadorNotasVoz
+        )
     }
 }

@@ -1,5 +1,8 @@
 package com.example.burandroid_workagenda
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 data class SalaChat(
     val id: Int,
     val nombre: String,
@@ -8,6 +11,7 @@ data class SalaChat(
     val invitaciones: List<String> = emptyList()
 )
 
+@Serializable
 data class MensajeChat(
     val id: Int,
     val salaId: Int,

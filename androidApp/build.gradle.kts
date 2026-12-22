@@ -13,6 +13,8 @@ kotlin {
 dependencies {
     implementation(project(":shared"))
 
+    implementation("androidx.datastore:datastore-preferences:1.2.1")
+
     implementation(libs.androidx.activity.compose)
 
     implementation(libs.compose.uiToolingPreview)
